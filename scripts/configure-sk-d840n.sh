@@ -119,7 +119,7 @@ skd840n_fix_tailscale_kmod_tun() {
 	ts_mk="package/feeds/packages/tailscale/Makefile"
 	if [ -f "$ts_mk" ]; then
 		sed -i 's| +kmod-tun||' "$ts_mk"
-		grep -q 'kmod-tun' "$ts_mk" && { echo "kmod-tun still in $ts_mk" >&2; exit 1; }
+		if grep -q 'kmod-tun' "$ts_mk"; then echo "kmod-tun still in $ts_mk" >&2; exit 1; fi
 	fi
 }
 skd840n_fix_tailscale_kmod_tun
