@@ -108,6 +108,21 @@ skd840n_fix_netifd_utils_eof() {
 	' "$utils_uc" >"$utils_uc.tmp" && mv "$utils_uc.tmp" "$utils_uc"
 }
 skd840n_fix_netifd_utils_eof .
+
+# Tailscale (added on this fork): the feed recipe depends on +kmod-tun, but
+# this tree has no package/kernel/modules, so there is no kmod-tun package
+# for defconfig to select and the whole tailscale package would be dropped
+# in silence. The kernel already carries TUN built in (CONFIG_TUN=y in
+# configs/sk-d840n-offload.config), so drop the dependency the same way the
+# nftables overlay drops +kmod-nft-core.
+skd840n_fix_tailscale_kmod_tun() {
+	ts_mk="package/feeds/packages/tailscale/Makefile"
+	if [ -f "$ts_mk" ]; then
+		sed -i 's| +kmod-tun||' "$ts_mk"
+		grep -q 'kmod-tun' "$ts_mk" && { echo "kmod-tun still in $ts_mk" >&2; exit 1; }
+	fi
+}
+skd840n_fix_tailscale_kmod_tun
 # Native sysupgrade and standalone images must use the same compressor.
 cp "$SCRIPT_DIR/../tools/mkgzip.py" scripts/skd840n-mkgzip.py
 [ -f configs/zte_zx279133_sr1010_initramfs.config ] || { echo "no sr1010 base config" >&2; exit 1; }
@@ -649,12 +664,21 @@ printf '%s\n' CONFIG_PACKAGE_luci-app-sk-d840n-pon=y CONFIG_PACKAGE_luci-theme-a
 	CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y CONFIG_LUCI_LANG_zh_Hans=y \
 	CONFIG_PACKAGE_firewall4=y CONFIG_PACKAGE_luci-app-firewall=y CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y >>.config
 
+# Fork additions: Tailscale (remote management), udpxy + igmpproxy (IPTV
+# multicast), Wake-on-LAN. Startup and Scheduled Tasks need nothing here -
+# they are luci-mod-system pages, already selected and asserted below.
+printf '%s\n' CONFIG_PACKAGE_tailscale=y CONFIG_PACKAGE_luci-app-tailscale-community=y \
+	CONFIG_PACKAGE_luci-i18n-tailscale-community-zh-cn=y \
+	CONFIG_PACKAGE_udpxy=y CONFIG_PACKAGE_luci-app-udpxy=y CONFIG_PACKAGE_luci-i18n-udpxy-zh-cn=y \
+	CONFIG_PACKAGE_igmpproxy=y \
+	CONFIG_PACKAGE_etherwake=y CONFIG_PACKAGE_luci-app-wol=y CONFIG_PACKAGE_luci-i18n-wol-zh-cn=y >>.config
+
 skd840n_select_theme .
 make defconfig
 skd840n_pin_offload_build_config .config "$OFFLOAD_PROFILE"
 skd840n_pin_kernel_size .config KERNEL_
 skd840n_check_theme_config .config
-for package in kmod-mtd-rw kmod-gpio-button-hotplug sk-layout-check libfdt zte-pon-tools luci-app-sk-d840n-pon luci-mod-system luci-theme-argon luci-i18n-base-zh-cn luci-i18n-argon-config-zh-cn firewall4 luci-app-firewall luci-i18n-firewall-zh-cn rpcd-mod-ucode ucode-mod-fs; do
+for package in kmod-mtd-rw kmod-gpio-button-hotplug sk-layout-check libfdt zte-pon-tools luci-app-sk-d840n-pon luci-mod-system luci-theme-argon luci-i18n-base-zh-cn luci-i18n-argon-config-zh-cn firewall4 luci-app-firewall luci-i18n-firewall-zh-cn rpcd-mod-ucode ucode-mod-fs tailscale luci-app-tailscale-community luci-i18n-tailscale-community-zh-cn udpxy luci-app-udpxy luci-i18n-udpxy-zh-cn igmpproxy etherwake luci-app-wol luci-i18n-wol-zh-cn; do
 	grep -qx "CONFIG_PACKAGE_$package=y" .config || {
 		echo "Required ONU/firewall package lost after defconfig: $package" >&2; exit 1;
 	}
