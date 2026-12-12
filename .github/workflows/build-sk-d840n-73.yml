@@ -1246,13 +1246,31 @@ jobs:
       # Cache openwrt/dl across runs unless clean_cache is requested.
       # Key includes configs, the kernel lock, and both overlay trees so
       # any package/source definition change invalidates cleanly.
+      #
+      # dl/go-mod-cache is excluded from the cache, and the key prefix
+      # moved from skd840n-dl- to skd840n-dl2- so the old caches are not
+      # restored through restore-keys either: restoring the dl cache
+      # saved by run 48971222396 made both jobs of run 48986655718 fail
+      # in the tailscale Go build with "no required module provides
+      # package .../internal/..." for modules whose extracted trees in
+      # dl/go-mod-cache came back incomplete, while the same commit
+      # built cleanly with no dl cache restored. The dl tarballs are
+      # the part worth caching; Go modules are re-downloaded instead.
       - name: Cache dl/
         if: inputs.clean_cache != true
         uses: actions/cache@v4
         with:
-          path: openwrt/dl
-          key: skd840n-dl-${{ matrix.mode }}-${{ hashFiles('configs/*.config', 'configs/sk-d840n-73.json', 'overlays/**', 'overlays-73/**') }}
-          restore-keys: skd840n-dl-
+          path: |
+            openwrt/dl
+            !openwrt/dl/go-mod-cache
+          key: skd840n-dl2-${{ matrix.mode }}-${{ hashFiles('configs/*.config', 'configs/sk-d840n-73.json', 'overlays/**', 'overlays-73/**') }}
+          restore-keys: skd840n-dl2-
+
+      # Belt and braces for the exclusion above: if a restored cache
+      # ever carries a go-mod-cache again, drop it before anything
+      # builds against it.
+      - name: Drop any restored Go module cache
+        run: rm -rf openwrt/dl/go-mod-cache
 
       - name: Install feeds
         working-directory: openwrt
