@@ -14,6 +14,9 @@ RAMFS_COPY_BIN="${RAMFS_COPY_BIN:-} mktemp /usr/sbin/sk-layout-check"
 # dtb,root}, and do_stage2 runs this from /tmp/root, so writing the partition that
 # normally holds / is safe here.
 #
+# -e erases the WHOLE partition before writing: plain `mtd write` only erases
+# the blocks it writes, leaving old jffs2 nodes in the rest of root that merge
+# back on reboot and resurrect corrupted files (verified 2026-12-13).
 # Order is deliberate: root first, kernel LAST. Until the kernel partition is
 # replaced the board still boots the kernel it booted before, and on a unit with
 # no serial console that window is the only recovery there is.
@@ -236,16 +239,16 @@ platform_do_upgrade() {
 		# freshly written jffs2 instead of being lost with the old filesystem.
 		conf_tar=$(skd840n_conf_tar)
 		if [ -n "$conf_tar" ]; then
-			mtd -j "$conf_tar" write "$sub/root" root || { rm -rf "$dir"; return 1; }
+			mtd -e root -j "$conf_tar" write "$sub/root" root || { rm -rf "$dir"; return 1; }
 		else
-			mtd write "$sub/root" root || { rm -rf "$dir"; return 1; }
+			mtd -e root write "$sub/root" root || { rm -rf "$dir"; return 1; }
 		fi
 	fi
 	if [ -f "$sub/dtb" ]; then
-		mtd write "$sub/dtb" dtb || { rm -rf "$dir"; return 1; }
+		mtd -e dtb write "$sub/dtb" dtb || { rm -rf "$dir"; return 1; }
 	fi
 	if [ -f "$sub/kernel" ]; then
-		mtd write "$sub/kernel" kernel || { rm -rf "$dir"; return 1; }
+		mtd -e kernel write "$sub/kernel" kernel || { rm -rf "$dir"; return 1; }
 	fi
 
 	sync
