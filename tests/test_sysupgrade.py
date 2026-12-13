@@ -421,6 +421,7 @@ UPGRADE_BACKUP={quote(backup) if backup else "''"}
                 result, writes = self.run_platform("platform_do_upgrade")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual([w.split()[-1] for w in writes], ["root", "dtb", "kernel"])
+                self.assertEqual([w.split()[1] for w in writes], ["root", "dtb", "kernel"], writes)
                 for part, blob in members().items():
                     if part != "CONTROL":
                         self.assertEqual((self.directory / "written" / part).read_bytes(), blob)
@@ -491,13 +492,16 @@ UPGRADE_BACKUP={quote(backup) if backup else "''"}
         for options in ({"backup": backup}, {"default_backup": True, "save_config": 1}):
             result, writes = self.run_platform("platform_do_upgrade", **options)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertTrue(writes[0].startswith("-j "), writes)
+            self.assertTrue(writes[0].startswith("-e root -j "), writes)
             self.assertEqual([w.split()[-1] for w in writes], ["root", "dtb", "kernel"])
+            self.assertEqual([w.split()[1] for w in writes], ["root", "dtb", "kernel"], writes)
         # When SAVE_CONFIG=0 and UPGRADE_BACKUP is empty, stale /tmp/sysupgrade.tgz must not be restored.
         result, writes = self.run_platform("platform_do_upgrade", default_backup=True, save_config=0)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse(writes[0].startswith("-j "), writes)
+        self.assertTrue(writes[0].startswith("-e root write "), writes)
+        self.assertNotIn(" -j ", writes[0], writes)
         self.assertEqual([w.split()[-1] for w in writes], ["root", "dtb", "kernel"])
+        self.assertEqual([w.split()[1] for w in writes], ["root", "dtb", "kernel"], writes)
 
     def test_layout_changes_unknown_live_and_missing_checker_never_write(self):
         for image_layout, live, missing in (("current240", "native241", False),
