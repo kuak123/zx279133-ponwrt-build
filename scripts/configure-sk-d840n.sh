@@ -840,3 +840,11 @@ for part in root dtb kernel; do
 	fi
 done
 echo "platform.sh whole-partition erase gate OK"
+
+# Regression gate (2026-12-13): image must ship the first-boot host-key
+# regeneration script; build-time dropbear keys are shared by every unit.
+if [ ! -f "$SCRIPT_DIR/../overlays/target/linux/zte/zx279133/base-files/etc/uci-defaults/99-sk-hostkeys" ]; then
+	echo "99-sk-hostkeys uci-defaults missing - shared build-time SSH host keys would ship" >&2
+	exit 1
+fi
+echo "host-key regeneration gate OK"
