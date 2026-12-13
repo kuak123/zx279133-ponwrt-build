@@ -826,3 +826,16 @@ fi
 # Same rule for the PHY driver, but it cannot be checked here: the top-level .config
 # never carries driver symbols, so the real assertion is against the kernel's own
 # .config under build_dir/ after the compile step.
+
+# Regression gate (2026-12-13): sysupgrade must erase the WHOLE root partition
+# before writing. Plain `mtd write` only erases blocks it writes; old jffs2
+# nodes in the rest of root merge back on reboot and resurrect corrupted
+# files. Fail the build if the -e erase disappears (e.g. upstream sync).
+PLATFORM_SH="$SCRIPT_DIR/../overlays/target/linux/zte/zx279133/base-files/lib/upgrade/platform.sh"
+for part in root dtb kernel; do
+	if ! grep -q "mtd -e $part" "$PLATFORM_SH"; then
+		echo "platform.sh lost 'mtd -e $part' whole-partition erase - sysupgrade would resurrect old jffs2 nodes" >&2
+		exit 1
+	fi
+done
+echo "platform.sh whole-partition erase gate OK"
