@@ -671,14 +671,15 @@ printf '%s\n' CONFIG_PACKAGE_tailscale=y CONFIG_PACKAGE_luci-app-tailscale-commu
 	CONFIG_PACKAGE_luci-i18n-tailscale-community-zh-cn=y \
 	CONFIG_PACKAGE_udpxy=y CONFIG_PACKAGE_luci-app-udpxy=y CONFIG_PACKAGE_luci-i18n-udpxy-zh-cn=y \
 	CONFIG_PACKAGE_igmpproxy=y \
-	CONFIG_PACKAGE_etherwake=y CONFIG_PACKAGE_luci-app-wol=y CONFIG_PACKAGE_luci-i18n-wol-zh-cn=y >>.config
+	CONFIG_PACKAGE_etherwake=y CONFIG_PACKAGE_luci-app-wol=y CONFIG_PACKAGE_luci-i18n-wol-zh-cn=y \
+	CONFIG_PACKAGE_e2fsprogs=y CONFIG_PACKAGE_block-mount=y >>.config
 
 skd840n_select_theme .
 make defconfig
 skd840n_pin_offload_build_config .config "$OFFLOAD_PROFILE"
 skd840n_pin_kernel_size .config KERNEL_
 skd840n_check_theme_config .config
-for package in kmod-mtd-rw kmod-gpio-button-hotplug sk-layout-check libfdt zte-pon-tools luci-app-sk-d840n-pon luci-mod-system luci-theme-argon luci-i18n-base-zh-cn luci-i18n-argon-config-zh-cn firewall4 luci-app-firewall luci-i18n-firewall-zh-cn rpcd-mod-ucode ucode-mod-fs tailscale luci-app-tailscale-community luci-i18n-tailscale-community-zh-cn udpxy luci-app-udpxy luci-i18n-udpxy-zh-cn igmpproxy etherwake luci-app-wol luci-i18n-wol-zh-cn; do
+for package in kmod-mtd-rw kmod-gpio-button-hotplug sk-layout-check libfdt zte-pon-tools luci-app-sk-d840n-pon luci-mod-system luci-theme-argon luci-i18n-base-zh-cn luci-i18n-argon-config-zh-cn firewall4 luci-app-firewall luci-i18n-firewall-zh-cn rpcd-mod-ucode ucode-mod-fs tailscale luci-app-tailscale-community luci-i18n-tailscale-community-zh-cn udpxy luci-app-udpxy luci-i18n-udpxy-zh-cn igmpproxy etherwake luci-app-wol luci-i18n-wol-zh-cn e2fsprogs block-mount; do
 	grep -qx "CONFIG_PACKAGE_$package=y" .config || {
 		echo "Required ONU/firewall package lost after defconfig: $package" >&2; exit 1;
 	}
